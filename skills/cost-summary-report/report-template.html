@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AWS Cost Report - Account {{account_id}}</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Amazon Ember','Helvetica Neue',Arial,Helvetica,sans-serif;background:#f5f5f7;color:#1e293b;line-height:1.6}
+.container{max-width:1000px;margin:0 auto;padding:0 24px}
+header{background:#232f3e;color:#fff;padding:40px 0 32px}
+header .container{display:flex;align-items:center;justify-content:space-between}
+header h1{font-family:'Amazon Ember Display','Amazon Ember','Helvetica Neue',Arial,sans-serif;font-size:clamp(22px,3vw,28px);font-weight:700;letter-spacing:-.3px;line-height:1.2;color:#fff}
+header p{font-size:13px;color:rgba(255,255,255,0.6);margin-top:4px}
+.header-meta{text-align:right;font-size:12px;color:rgba(255,255,255,0.6)}
+.header-meta strong{color:rgba(255,255,255,0.9)}
+.main-content{background:#faf7f5;padding-top:32px;padding-bottom:48px}
+.section{background:#ffffff;border:1px solid #e8e3df;border-radius:16px;padding:32px;margin-bottom:24px}
+.section-label{display:inline-block;padding:4px 12px;border-radius:20px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:16px;background:#E8F5F0;color:#065C38}
+.section h2{font-family:'Amazon Ember Display','Amazon Ember','Helvetica Neue',Arial,sans-serif;font-size:20px;font-weight:800;color:#232f3e;margin-bottom:6px;letter-spacing:-.3px}
+.section h3{font-size:14px;font-weight:700;margin:24px 0 12px;color:#232f3e}
+.section .subtitle{font-size:14px;color:#687078;margin-bottom:24px}
+.exec-summary{background:#232f3e;color:#fff;border-radius:16px;padding:40px;margin-bottom:24px;position:relative;overflow:hidden}
+.exec-summary::after{content:"";position:absolute;top:-60px;right:-60px;width:200px;height:200px;background:rgba(11,137,83,.15);border-radius:50%;filter:blur(40px);pointer-events:none}
+.exec-summary h2{color:#fff;font-size:24px;margin-bottom:20px}
+.summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px;position:relative;z-index:1}
+.summary-card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:20px;text-align:center}
+.summary-card .value{font-size:28px;font-weight:900;color:#fff;letter-spacing:-1px}
+.summary-card .label{font-size:10px;font-weight:700;color:#89C4AB;text-transform:uppercase;letter-spacing:1px;margin-top:4px}
+.pct-up{color:#1d4ed8;font-weight:bold}
+.pct-down{color:#475569;font-weight:bold}
+.pct-flat{color:#687078}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;margin-top:16px}
+table th{background:#232f3e;color:#fff;font-weight:700;text-align:left;padding:12px 14px;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+table th:first-child{border-radius:8px 0 0 0}
+table th:last-child{border-radius:0 8px 0 0}
+table td{padding:12px 14px;border-bottom:1px solid #f1f5f9;vertical-align:top}
+table tr:hover td{background:#faf7f5}
+td.num{text-align:right;font-family:'SF Mono',SFMono-Regular,Consolas,monospace}
+.total-row{background:#f0fdf4;font-weight:bold}
+.finding{background:#fff;border-left:4px solid #3182ce;padding:15px 20px;margin:10px 0;border-radius:0 12px 12px 0;box-shadow:0 1px 3px rgba(0,0,0,0.05)}
+.finding.increase{border-left-color:#1d4ed8}
+.finding.decrease{border-left-color:#64748b}
+.finding.neutral{border-left-color:#f59e0b}
+.finding.high{border-left-color:#ef4444}
+.finding.medium{border-left-color:#f59e0b}
+.finding.low{border-left-color:#0B8953}
+.badge{display:inline-block;padding:3px 8px;border-radius:4px;font-size:11px;font-weight:bold;margin-right:5px}
+.badge-up{background:#dbeafe;color:#1e40af}
+.badge-down{background:#f1f5f9;color:#334155}
+.badge-neutral{background:#fef3c7;color:#92400e}
+</style>
+</head>
+<body>
+<header>
+<div class="container">
+<div>
+<h1>AWS Cost Report</h1>
+</div>
+<div class="header-meta">
+<div><strong>Account {{account_id}}</strong></div>
+<div>Period: {{start_month}} - {{end_month}}</div>
+<div>Generated: {{generated_date}}</div>
+</div>
+</div>
+</header>
+
+<div class="main-content">
+<div class="container">
+
+<!-- EXECUTIVE SUMMARY -->
+<div class="exec-summary">
+<h2>Executive Summary</h2>
+<p style="font-size:13px;color:rgba(255,255,255,0.6);margin-bottom:20px;">Total Period Spend: {{total_spend}} (excluding Tax, net of Credits and Refunds)</p>
+<div class="summary-grid">
+{% for m in monthly_totals %}
+<div class="summary-card">
+<div class="value">{{m.amount}}</div>
+<div class="label">{{m.label}}</div>
+</div>
+{% endfor %}
+</div>
+</div>
+
+<!-- SECTION 1: MONTHLY COST BY SERVICE -->
+<div class="section">
+<span class="section-label">Services</span>
+<h2>1. Monthly Cost by Service</h2>
+<p class="subtitle">Top 20 services, ordered by total spend. Services under 1% of total spend are not shown.</p>
+<table>
+<tr>
+<th>Service</th>
+{% for col in month_columns %}<th>{{col}}</th>{% endfor %}
+<th>Total</th>
+<th>MoM Trend</th>
+</tr>
+{% for svc in services %}
+<tr>
+<td>{{svc.name}}</td>
+{% for val in svc.months %}<td class="num">{{val}}</td>{% endfor %}
+<td class="num"><strong>{{svc.total}}</strong></td>
+<td class="num">{{svc.trend}}</td>
+</tr>
+{% endfor %}
+</table>
+</div>
+
+<!-- SECTION 2: USAGE TYPE BREAKDOWN -->
+<div class="section">
+<span class="section-label">Usage Breakdown</span>
+<h2>2. Top Services - Detailed Usage Type Breakdown ({{last_month_label}})</h2>
+<p class="subtitle">Usage breakdown and cost distribution for top services.</p>
+{% for svc in usage_breakdown %}
+<h3>{{svc.name}} ({{svc.total}})</h3>
+<table>
+<tr><th>Usage Type</th><th>Cost</th><th>% of Service</th></tr>
+{% for row in svc.rows %}
+<tr{% if row.is_other %} class="total-row"{% endif %}><td>{{row.usage_type}}</td><td class="num">{{row.cost}}</td><td class="num">{{row.pct}}%</td></tr>
+{% endfor %}
+</table>
+{% endfor %}
+</div>
+
+<!-- SECTION 3: SPEND BY REGION & ACCOUNT -->
+<div class="section">
+<span class="section-label">Geography &amp; Accounts</span>
+<h2>3. Spend by Region &amp; Linked Account</h2>
+<p class="subtitle">Top regions and accounts by total spend.</p>
+<h3>By Region</h3>
+<table>
+<tr>
+<th>Region</th>
+{% for col in month_columns %}<th>{{col}}</th>{% endfor %}
+<th>Total</th>
+</tr>
+{% for r in regions %}
+<tr>
+<td>{{r.name}}</td>
+{% for val in r.months %}<td class="num">{{val}}</td>{% endfor %}
+<td class="num"><strong>{{r.total}}</strong></td>
+</tr>
+{% endfor %}
+</table>
+<h3>By Linked Account</h3>
+<table>
+<tr>
+<th>Account</th>
+{% for col in month_columns %}<th>{{col}}</th>{% endfor %}
+<th>Total</th>
+</tr>
+{% for a in accounts %}
+<tr>
+<td>{{a.name}}</td>
+{% for val in a.months %}<td class="num">{{val}}</td>{% endfor %}
+<td class="num"><strong>{{a.total}}</strong></td>
+</tr>
+{% endfor %}
+</table>
+</div>
+
+<!-- SECTION 4: KEY FINDINGS -->
+<div class="section">
+<span class="section-label">Insights</span>
+<h2>4. Key Findings, Trends &amp; Patterns</h2>
+<p class="subtitle">Notable cost movements and patterns identified in the reporting period.</p>
+{% for f in findings %}
+<div class="finding {{f.type}}">
+<span class="badge badge-{{f.badge}}">{{f.icon}}</span>
+<strong>{{f.title}}</strong><br>
+{{f.description}}
+</div>
+{% endfor %}
+</div>
+
+<!-- SECTION 5: COST OPTIMIZATION -->
+<div class="section">
+<span class="section-label">Optimization</span>
+<h2>5. Cost Optimization Recommendations</h2>
+<p class="subtitle">Prioritized recommendations with estimated savings potential.</p>
+{% for rec in recommendations %}
+<div class="finding {{rec.type}}">
+<strong>{{rec.icon}} {{rec.title}}</strong><br>
+{{rec.description}}
+{% if rec.actions %}
+<ul>
+{% for action in rec.actions %}
+<li><strong>{{action.title}}:</strong> {{action.detail}}</li>
+{% endfor %}
+</ul>
+{% endif %}
+</div>
+{% endfor %}
+</div>
+
+</div>
+</div>
+
+<!-- Footer -->
+<div style="background:#232f3e;padding:24px 48px;display:flex;align-items:center;justify-content:space-between;">
+<div>
+<div style="font-size:12px;color:rgba(255,255,255,0.7);margin-bottom:4px;">Generated {{generated_date}} | AWS Account {{account_id}}</div>
+<div style="font-size:10px;color:rgba(255,255,255,0.5);line-height:1.6;">Data excludes Tax | Credits and Refunds are subtracted | All costs are UnblendedCost in USD | Services and regions under 1% of total spend are not shown</div>
+</div>
+</div>
+</body>
+</html>
