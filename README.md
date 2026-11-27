@@ -16,6 +16,23 @@ The report covers the last 5 full calendar months. All amounts are UnblendedCost
 4. **Key findings**: new services, large month-over-month changes, Graviton and Spot adoption, and other patterns.
 5. **Cost optimization recommendations**: prioritized talking points based on Savings Plans and RI utilization, Cost Optimization Hub, and database commitment analysis.
 
+## Sample report
+
+These screenshots show a report rendered from made-up data, with the account IDs hidden.
+
+![Report header, executive summary, and monthly cost by service](docs/images/report-overview.png)
+
+<details>
+<summary>More sections</summary>
+
+![Usage type breakdown for the top services](docs/images/report-usage-breakdown.png)
+
+![Spend by region and linked account](docs/images/report-regions-accounts.png)
+
+![Key findings and cost optimization recommendations](docs/images/report-findings-recommendations.png)
+
+</details>
+
 ## Requirements
 
 - An AI agent that supports Agent Skills and MCP, such as Kiro or Claude Code.
@@ -112,6 +129,8 @@ By default, the renderer uses `report-template.html` from its own folder and wri
 ├── README.md
 ├── LICENSE                          # MIT
 ├── .gitignore                       # Keeps generated reports and report data out of git
+├── docs/
+│   └── images/                      # Screenshots of a sample report, used in this README
 └── skills/
     └── cost-summary-report/         # The skill. Copy this folder into your agent's skills folder.
         ├── SKILL.md                 # Skill definition: frontmatter and the agent's step-by-step instructions
